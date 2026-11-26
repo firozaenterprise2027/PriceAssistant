@@ -34,6 +34,7 @@ fun AddEditProductScreen(
     var stock by remember { mutableStateOf("") }
     var minAlert by remember { mutableStateOf("2") }
     var supplier by remember { mutableStateOf("") }
+    var relatedUrl by remember { mutableStateOf("") }
     var existing by remember { mutableStateOf<Product?>(null) }
     var error by remember { mutableStateOf("") }
     val pendingBarcode by viewModel.pendingBarcode.collectAsState()
@@ -55,7 +56,8 @@ fun AddEditProductScreen(
                     brand = it.brand; model = it.modelName; variant = it.variant
                     color = it.color; barcode = it.barcode
                     dp = it.dp.toString(); rp = it.rp.toString(); mrp = it.mrp.toString()
-                    stock = it.stockQty.toString(); minAlert = it.minStockAlert.toString(); supplier = it.supplier
+                    stock = it.stockQty.toString(); minAlert = it.minStockAlert.toString()
+                    supplier = it.supplier; relatedUrl = it.relatedUrl
                 }
             }
         }
@@ -84,6 +86,7 @@ fun AddEditProductScreen(
             OutlinedTextField(stock, { stock = it }, label = { Text("স্টক পরিমাণ (পিস) *") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
             OutlinedTextField(minAlert, { minAlert = it }, label = { Text("Low Stock অ্যালার্ট — কত পিসের নিচে গেলে সতর্ক করবে") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
             OutlinedTextField(supplier, { supplier = it }, label = { Text("সাপ্লায়ার / ডিলার") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+            OutlinedTextField(relatedUrl, { relatedUrl = it }, label = { Text("রিলেটেড লিংক (URL — ঐচ্ছিক)") }, placeholder = { Text("https://...") }, modifier = Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
 
             if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
 
@@ -118,6 +121,7 @@ fun AddEditProductScreen(
                         stockQty = stockInt,
                         minStockAlert = minAlert.toIntOrNull() ?: 2,
                         supplier = supplier.trim(),
+                        relatedUrl = relatedUrl.trim(),
                         createdAt = existing?.createdAt ?: System.currentTimeMillis()
                     )
                     if (existing == null) viewModel.addProduct(product) else viewModel.updateProduct(product)

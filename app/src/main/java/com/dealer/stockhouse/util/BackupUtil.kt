@@ -31,7 +31,7 @@ object BackupUtil {
                         put("color", p.color); put("barcode", p.barcode)
                         put("dp", p.dp); put("rp", p.rp); put("mrp", p.mrp)
                         put("stockQty", p.stockQty); put("minStockAlert", p.minStockAlert)
-                        put("supplier", p.supplier); put("createdAt", p.createdAt)
+                        put("supplier", p.supplier); put("relatedUrl", p.relatedUrl); put("createdAt", p.createdAt)
                     })
                 }
             })
@@ -69,6 +69,7 @@ object BackupUtil {
                     barcode = o.optString("barcode"), dp = o.optDouble("dp"), rp = o.optDouble("rp"),
                     mrp = o.optDouble("mrp"), stockQty = o.optInt("stockQty"),
                     minStockAlert = o.optInt("minStockAlert", 2), supplier = o.optString("supplier"),
+                    relatedUrl = o.optString("relatedUrl"),
                     createdAt = o.optLong("createdAt", System.currentTimeMillis())
                 )
             )

@@ -22,6 +22,7 @@ data class Product(
     val stockQty: Int = 0,          // বর্তমান স্টক
     val minStockAlert: Int = 2,     // এর নিচে গেলে Low Stock
     val supplier: String = "",      // কোন ডিলার / সাপ্লায়ার থেকে নেওয়া
+    val relatedUrl: String = "",    // প্রোডাক্টের রিলেটেড লিংক (ঐচ্ছিক)
     val createdAt: Long = System.currentTimeMillis()
 ) {
     val isOutOfStock: Boolean get() = stockQty <= 0

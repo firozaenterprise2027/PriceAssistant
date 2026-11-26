@@ -1,11 +1,14 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
     id("com.google.devtools.ksp")
 }
 
 val signingPropsFile = rootProject.file("keystore.properties")
-val signingProps = java.util.Properties().apply {
+val signingProps = Properties().apply {
     if (signingPropsFile.exists()) signingPropsFile.inputStream().use { load(it) }
 }
 
@@ -15,13 +18,19 @@ android {
 
     defaultConfig {
         applicationId = "com.dealer.stockhouse"
-        minSdk = 24
+        minSdk = 26
         targetSdk = 34
         versionCode = 1
         versionName = "1.0"
     }
 
     signingConfigs {
+        create("debugConfig") {
+            storeFile = file("${rootDir}/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
         if (signingPropsFile.exists()) {
             create("release") {
                 storeFile = rootProject.file(signingProps.getProperty("storeFile"))
@@ -32,6 +41,9 @@ android {
         }
     }
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("debugConfig")
+        }
         release {
             if (signingPropsFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")
@@ -52,9 +64,6 @@ android {
     }
     buildFeatures {
         compose = true
-    }
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.7.0"
     }
 }
 

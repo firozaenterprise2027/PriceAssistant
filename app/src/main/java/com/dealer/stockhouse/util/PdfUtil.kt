@@ -32,14 +32,6 @@ object PdfUtil {
         var page = doc.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNo).create())
         var canvas: Canvas = page.canvas
 
-        fun newPage() {
-            doc.finishPage(page)
-            pageNo++
-            page = doc.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNo).create())
-            canvas = page.canvas
-            y = 60
-            drawHeader(canvas, titlePaint, smallPaint)
-        }
         fun drawHeader(c: Canvas, t: Paint, s: Paint) {
             c.drawText("Dealer Stock House — Stock Report", 40f, 40f, t)
             c.drawText(SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.US).format(Date()), 40f, 58f, s)
@@ -49,6 +41,14 @@ object PdfUtil {
             c.drawText("MRP", 420f, 90f, headPaint)
             c.drawText("Stock", 490f, 90f, headPaint)
             y = 110
+        }
+        fun newPage() {
+            doc.finishPage(page)
+            pageNo++
+            page = doc.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNo).create())
+            canvas = page.canvas
+            y = 60
+            drawHeader(canvas, titlePaint, smallPaint)
         }
         drawHeader(canvas, titlePaint, smallPaint)
 

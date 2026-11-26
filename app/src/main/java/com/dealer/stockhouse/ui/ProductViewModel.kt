@@ -18,6 +18,15 @@ enum class PriceField { DP, RP, MRP }
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProductViewModel(app: Application) : AndroidViewModel(app) {
 
+    private val prefs = app.getSharedPreferences("dealer_stock_prefs", android.content.Context.MODE_PRIVATE)
+    private val _isDayMode = MutableStateFlow(prefs.getBoolean("day_mode", true))
+    val isDayMode: StateFlow<Boolean> = _isDayMode.asStateFlow()
+    fun toggleDayMode() {
+        val next = !_isDayMode.value
+        _isDayMode.value = next
+        prefs.edit().putBoolean("day_mode", next).apply()
+    }
+
     private val repository: ProductRepository
     init {
         val db = AppDatabase.getDatabase(app)
@@ -72,8 +81,9 @@ class ProductViewModel(app: Application) : AndroidViewModel(app) {
     // Search + Brand + Stock + Price + Sort — সব একসাথে
     val products: StateFlow<List<Product>> = combine(
         _query.flatMapLatest { repository.search(it) },
-        _selectedBrand, _stockFilter, _sortBy, _minPrice, _maxPrice, _priceField
-    ) { list, brand, stock, sort, minP, maxP, field ->
+        combine(_selectedBrand, _stockFilter, _sortBy) { brand, stock, sort -> Triple(brand, stock, sort) },
+        combine(_minPrice, _maxPrice, _priceField) { minP, maxP, field -> Triple(minP, maxP, field) }
+    ) { list, (brand, stock, sort), (minP, maxP, field) ->
         var result = list
         if (brand != "All") result = result.filter { it.brand == brand }
         result = when (stock) {
@@ -182,7 +192,7 @@ class ProductViewModel(app: Application) : AndroidViewModel(app) {
                     dao.update(p.copy(id = existing.id, createdAt = existing.createdAt)); updated++
                 }
             }
-            _message.value = "ইমপোর্ট সম্পন্ন: নতুন $insertedটি, আপডেট $updatedটি, বাদ $skippedটি"
+            _message.value = "ইমপোর্ট সম্পন্ন: নতুন ${inserted}টি, আপডেট ${updated}টি, বাদ ${skipped}টি"
         } catch (e: Exception) {
             _message.value = "ইমপোর্ট ব্যর্থ: ${e.message}"
         }
@@ -238,7 +248,7 @@ class ProductViewModel(app: Application) : AndroidViewModel(app) {
             }
             // হিস্ট্রিও ফিরিয়ে আনা হয় (id নতুন হবে, productId পুরোনো থাকতে পারে — নাম দিয়ে বোঝা যায়)
             parsed.movements.forEach { repository.addMovement(it.copy(id = 0)) }
-            _message.value = "রিস্টোর সম্পন্ন: নতুন $insertedটি, আপডেট $updatedটি, হিস্ট্রি ${parsed.movements.size}টি"
+            _message.value = "রিস্টোর সম্পন্ন: নতুন ${inserted}টি, আপডেট ${updated}টি, হিস্ট্রি ${parsed.movements.size}টি"
         } catch (e: Exception) {
             _message.value = "রিস্টোর ব্যর্থ: ${e.message}"
         }

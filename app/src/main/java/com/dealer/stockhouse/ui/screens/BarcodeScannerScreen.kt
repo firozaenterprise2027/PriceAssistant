@@ -63,7 +63,8 @@ data class ScanLog(val code: String, val status: ScanStatus, val time: String)
 fun BarcodeScannerScreen(
     onScanned: (String) -> Unit,
     onBack: () -> Unit,
-    isDuplicate: (String) -> Boolean = { false }
+    isDuplicate: (String) -> Boolean = { false },
+    showBackButton: Boolean = false
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -145,7 +146,11 @@ fun BarcodeScannerScreen(
     Scaffold(
         topBar = {
             TopAppBar(title = { Text("IMEI Barcode স্ক্যান করুন") },
-                navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back") } },
+                navigationIcon = {
+                    if (showBackButton) {
+                        IconButton(onClick = onBack) { Icon(Icons.Default.ArrowBack, "Back") }
+                    }
+                },
                 actions = {
                     IconButton(onClick = { torchOn = !torchOn }) { Icon(if (torchOn) Icons.Default.FlashOn else Icons.Default.FlashOff, "Torch") }
                 })
@@ -203,7 +208,7 @@ fun BarcodeScannerScreen(
                                         if (state.maxZoomRatio >= 2f) camera?.cameraControl?.setZoomRatio(1.5f)
                                     }
                                 } catch (_: Exception) { }
-                            }, executor = ContextCompat.getMainExecutor(ctx))
+                            }, ContextCompat.getMainExecutor(ctx))
                             previewView
                         },
                         modifier = Modifier.fillMaxSize()
