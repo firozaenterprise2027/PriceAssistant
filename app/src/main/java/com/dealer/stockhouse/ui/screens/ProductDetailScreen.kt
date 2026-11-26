@@ -1,6 +1,5 @@
 package com.dealer.stockhouse.ui.screens
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -8,10 +7,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Inventory
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Search
@@ -27,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.dealer.stockhouse.data.Product
 import com.dealer.stockhouse.ui.ProductViewModel
+import com.dealer.stockhouse.ui.components.CollapsibleSectionCard
 import com.dealer.stockhouse.util.ShareUtil
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -44,6 +48,12 @@ fun ProductDetailScreen(
     val history by viewModel.movementsForProduct(productId).collectAsState(initial = emptyList())
     var product by remember { mutableStateOf<Product?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
+
+    var infoExpanded by remember { mutableStateOf(true) }
+    var priceExpanded by remember { mutableStateOf(true) }
+    var stockExpanded by remember { mutableStateOf(true) }
+    var linksExpanded by remember { mutableStateOf(true) }
+    var historyExpanded by remember { mutableStateOf(false) }
 
     LaunchedEffect(productId, allProducts) {
         product = allProducts.find { it.id == productId }
@@ -77,53 +87,83 @@ fun ProductDetailScreen(
             Box(Modifier.padding(pad).padding(16.dp)) { Text("লোড হচ্ছে...") }
         } else {
             Column(
-                Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState()),
+                Modifier.padding(pad).padding(14.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text("${p.brand} ${p.modelName}", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 StockBadge(p)
-                HorizontalDivider()
-                DetailRow("ভ্যারিয়েন্ট", p.variant.ifEmpty { "-" })
-                DetailRow("কালার", p.color.ifEmpty { "-" })
-                DetailRow("Barcode / IMEI", p.barcode.ifEmpty { "-" })
-                DetailRow("সাপ্লায়ার", p.supplier.ifEmpty { "-" })
-                HorizontalDivider()
-                DetailRow("DP (Dealer Price)", formatTk(p.dp))
-                DetailRow("RP (Retail Price)", formatTk(p.rp))
-                DetailRow("MRP", formatTk(p.mrp))
-                DetailRow("লাভ / পিস (RP - DP)", formatTk(p.profitPerUnit))
-                HorizontalDivider()
-                DetailRow("স্টক", "${p.stockQty} পিস")
-                DetailRow("Low Stock লিমিট", "${p.minStockAlert} পিস")
-                DetailRow("মোট DP ভ্যালু", formatTk(p.totalDpValue))
-                DetailRow("মোট MRP ভ্যালু", formatTk(p.totalMrpValue))
-                Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = {
-                            val n = (p.stockQty - 1).coerceAtLeast(0)
-                            product = p.copy(stockQty = n)
-                            viewModel.adjustStock(p, -1)
-                        },
-                        modifier = Modifier.weight(1f)
-                    ) { Text("স্টক -1") }
-                    Button(
-                        onClick = {
-                            product = p.copy(stockQty = p.stockQty + 1)
-                            viewModel.adjustStock(p, 1)
-                        },
-                        modifier = Modifier.weight(1f)
-                    ) { Text("স্টক +1") }
+
+                CollapsibleSectionCard(
+                    title = "প্রোডাক্ট তথ্য",
+                    subtitle = "${p.variant.ifEmpty { "-" }} • ${p.color.ifEmpty { "-" }}",
+                    leadingIcon = Icons.Default.Info,
+                    expanded = infoExpanded,
+                    onToggle = { infoExpanded = !infoExpanded }
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DetailRow("ভ্যারিয়েন্ট", p.variant.ifEmpty { "-" })
+                        DetailRow("কালার", p.color.ifEmpty { "-" })
+                        DetailRow("Barcode / IMEI", p.barcode.ifEmpty { "-" })
+                        DetailRow("সাপ্লায়ার", p.supplier.ifEmpty { "-" })
+                    }
                 }
 
-                // রিলেটেড লিংকসমূহ কার্ড
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                CollapsibleSectionCard(
+                    title = "দাম ও লাভ",
+                    subtitle = "DP ${formatTk(p.dp)} • RP ${formatTk(p.rp)} • MRP ${formatTk(p.mrp)}",
+                    leadingIcon = Icons.Default.AttachMoney,
+                    expanded = priceExpanded,
+                    onToggle = { priceExpanded = !priceExpanded }
                 ) {
-                    Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text("রিলেটেড লিংকসমূহ", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DetailRow("DP (Dealer Price)", formatTk(p.dp))
+                        DetailRow("RP (Retail Price)", formatTk(p.rp))
+                        DetailRow("MRP", formatTk(p.mrp))
+                        DetailRow("লাভ / পিস (RP - DP)", formatTk(p.profitPerUnit))
+                    }
+                }
+
+                CollapsibleSectionCard(
+                    title = "স্টক ও ভ্যালু",
+                    subtitle = "${p.stockQty} পিস • মোট DP ${formatTk(p.totalDpValue)}",
+                    leadingIcon = Icons.Default.Inventory,
+                    expanded = stockExpanded,
+                    onToggle = { stockExpanded = !stockExpanded }
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DetailRow("স্টক", "${p.stockQty} পিস")
+                        DetailRow("Low Stock লিমিট", "${p.minStockAlert} পিস")
+                        DetailRow("মোট DP ভ্যালু", formatTk(p.totalDpValue))
+                        DetailRow("মোট MRP ভ্যালু", formatTk(p.totalMrpValue))
+                        Spacer(Modifier.height(4.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(
+                                onClick = {
+                                    val n = (p.stockQty - 1).coerceAtLeast(0)
+                                    product = p.copy(stockQty = n)
+                                    viewModel.adjustStock(p, -1)
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) { Text("স্টক -1") }
+                            Button(
+                                onClick = {
+                                    product = p.copy(stockQty = p.stockQty + 1)
+                                    viewModel.adjustStock(p, 1)
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) { Text("স্টক +1") }
+                        }
+                    }
+                }
+
+                CollapsibleSectionCard(
+                    title = "রিলেটেড লিংকসমূহ",
+                    subtitle = "GSMArena, Google, ব্র্যান্ড ফিল্টার ও শেয়ার",
+                    leadingIcon = Icons.Default.Link,
+                    expanded = linksExpanded,
+                    onToggle = { linksExpanded = !linksExpanded }
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (p.relatedUrl.isNotBlank()) {
                             RelatedLinkRow(
                                 icon = Icons.Default.Link,
@@ -159,19 +199,28 @@ fun ProductDetailScreen(
                     }
                 }
 
-                HorizontalDivider()
-                Text("এই প্রোডাক্টের স্টক হিস্ট্রি", fontWeight = FontWeight.Bold)
-                if (history.isEmpty()) {
-                    Text("এখনো কোনো হিস্ট্রি নেই।", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else {
-                    history.take(5).forEach { m ->
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            Text(if (m.isIn) "IN +${m.qty}" else "OUT -${m.qty}", color = if (m.isIn) Color(0xFF00A651) else Color(0xFFDC2626))
-                            Text("${m.previousQty} → ${m.newQty} পিস", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                CollapsibleSectionCard(
+                    title = "এই প্রোডাক্টের স্টক হিস্ট্রি",
+                    subtitle = "${history.size}টি মুভমেন্ট রেকর্ড",
+                    badgeText = if (history.isNotEmpty()) "${history.size}" else null,
+                    leadingIcon = Icons.Default.History,
+                    expanded = historyExpanded,
+                    onToggle = { historyExpanded = !historyExpanded }
+                ) {
+                    if (history.isEmpty()) {
+                        Text("এখনো কোনো হিস্ট্রি নেই।", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            history.take(5).forEach { m ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text(if (m.isIn) "IN +${m.qty}" else "OUT -${m.qty}", color = if (m.isIn) Color(0xFF00A651) else Color(0xFFDC2626))
+                                    Text("${m.previousQty} → ${m.newQty} পিস", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                if (m.note.isNotEmpty()) Text(m.note, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (history.size > 5) Text("আরও ${history.size - 5}টি — History স্ক্রিনে দেখুন", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                         }
-                        if (m.note.isNotEmpty()) Text(m.note, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
-                    if (history.size > 5) Text("আরও ${history.size - 5}টি — History স্ক্রিনে দেখুন", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 }
             }
         }
